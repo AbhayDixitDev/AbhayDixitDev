@@ -17,7 +17,7 @@
 I build web apps end to end with MongoDB, Express, React and Node.js, and I work at **BlueFlute Codecraft** in Bhopal, India.
 
 - **Learning now:** TypeScript, React Native, GraphQL and microservices
-- **2026 goals:** launch an open-source SaaS product, ship a React Native app to the Play Store, and join an international remote team
+- **2026 goals:** launch an open-source SaaS product and ship a React Native app to the Play Store
 
 ## Tech stack
 
