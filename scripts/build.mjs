@@ -192,10 +192,9 @@ ${solid("ico", { cx: ox, cy: oy, r: 80, dur: 24, frames: 60 })}${inner("front")}
 @media (prefers-reduced-motion:reduce){.ln:first-of-type{opacity:1}}`;
   return svg(W, H, "Abhay Dixit, software developer in Bhopal, India.", defs, css, `${scene}<g id="outer">${outer}</g>
 ${card.el}<g filter="url(#ink)">
-<text x="128" y="176" font-size="70" font-weight="700" letter-spacing="-1.5" fill="${INK}">Abhay Dixit</text>
-<text x="130" y="223" font-size="28" font-weight="600" fill="#e2f9ff">Software Developer</text>
-<g font-size="24" fill="${INK}">${lines.map((l, i) => `<text class="ln" x="130" y="274" style="animation-delay:${i * 4}s">${l}</text>`).join("")}</g>
-<text x="130" y="315" font-size="21" fill="#e6eeff">BlueFlute Codecraft, Bhopal, India</text></g>`);
+<text x="128" y="186" font-size="54" font-weight="700" letter-spacing="-1" fill="${INK}">Abhay Dixit<tspan dx="12" font-size="23" font-weight="600" letter-spacing="0" fill="#e2f9ff">Software Developer</tspan></text>
+<g font-size="24" fill="${INK}">${lines.map((l, i) => `<text class="ln" x="130" y="244" style="animation-delay:${i * 4}s">${l}</text>`).join("")}</g>
+<text x="130" y="287" font-size="21" fill="#e6eeff">BlueFlute Codecraft, Bhopal, India</text></g>`);
 }
 
 /* ---------- stack: floating glass layers ---------- */
@@ -275,7 +274,7 @@ function button({ label, glow, tile, logo }, i) {
 
 mkdirSync("assets", { recursive: true });
 const out = (name, s) => { writeFileSync(`assets/${name}.svg`, s); console.log(name, (s.length / 1024).toFixed(0) + " KB"); };
-out("hero-card", hero());
+out("hero-name", hero());
 out("stack", stack());
 LINKS.forEach((l, i) => out(`link-${l.id}`, button(l, i)));
 out("skyline", skyline(await load()));
