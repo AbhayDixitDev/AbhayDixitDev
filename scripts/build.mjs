@@ -1,6 +1,6 @@
-// Draws every visual on the profile as a self-contained animated SVG in dist/.
+// Draws every visual on the profile as a self-contained animated SVG in assets/.
 // No dependencies, no third-party image services. Nothing runs on a schedule: to refresh the
-// numbers, run GITHUB_TOKEN=$(gh auth token) node scripts/build.mjs and commit dist/.
+// numbers, run GITHUB_TOKEN=$(gh auth token) node scripts/build.mjs and commit assets/.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 
@@ -72,7 +72,7 @@ function solid(kind, { cx, cy, r, dur, tilt = 0.4, dir = 1, frames = 48, near = 
       strokes.push(front ? "0.9" : "0.22");
     }
     const an = (name, v) => `<animate attributeName="${name}" dur="${dur}s" repeatCount="indefinite" values="${v.join(";")}"/>`;
-    return `<polygon points="${pts[0]}" fill="${face[0] % 2 ? near : far}" fill-opacity="${ops[0]}" stroke="${edge}" stroke-opacity="${strokes[0]}" stroke-width="1.3" stroke-linejoin="round">${an("points", pts)}${an("fill-opacity", ops)}${an("stroke-opacity", strokes)}</polygon>`;
+    return `<polygon points="${pts[0]}" fill="${face[0] % 2 ? near : far}" fill-opacity="${ops[0]}" stroke="url(#rim)" stroke-opacity="${strokes[0]}" stroke-width="1.3" stroke-linejoin="round">${an("points", pts)}${an("fill-opacity", ops)}${an("stroke-opacity", strokes)}</polygon>`;
   }).join("");
 }
 
@@ -88,7 +88,7 @@ const DEFS = `
 <radialGradient id="bCyan" cx=".32" cy=".28" r=".8"><stop offset="0" stop-color="#d8f8ff"/><stop offset=".35" stop-color="${CYAN}"/><stop offset="1" stop-color="#0b3f8f"/></radialGradient>
 <radialGradient id="bCoral" cx=".32" cy=".28" r=".8"><stop offset="0" stop-color="#ffe3d8"/><stop offset=".4" stop-color="${CORAL}"/><stop offset="1" stop-color="#7d1f3a"/></radialGradient>
 <radialGradient id="shade"><stop offset="0" stop-color="#000" stop-opacity=".6"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
-<filter id="lens" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="5"/><feColorMatrix type="saturate" values="1.5"/></filter><filter id="soft" x="-15%" y="-25%" width="130%" height="150%"><feGaussianBlur stdDeviation="16"/></filter><filter id="bloom2" x="-10%" y="-20%" width="120%" height="140%"><feGaussianBlur stdDeviation="2"/></filter><filter id="soft2" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="8"/></filter><filter id="bloom" x="-5%" y="-10%" width="110%" height="120%"><feGaussianBlur stdDeviation="4"/></filter>`;
+<filter id="lens" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="2.2"/><feColorMatrix type="saturate" values="1.35"/></filter><filter id="soft" x="-15%" y="-25%" width="130%" height="150%"><feGaussianBlur stdDeviation="16"/></filter><filter id="ink" x="-5%" y="-10%" width="110%" height="120%"><feDropShadow dx="0" dy="1" stdDeviation="3" flood-color="#050a20" flood-opacity=".75"/></filter><filter id="bloom2" x="-10%" y="-20%" width="120%" height="140%"><feGaussianBlur stdDeviation="2"/></filter><filter id="soft2" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="8"/></filter><filter id="bloom" x="-5%" y="-10%" width="110%" height="120%"><feGaussianBlur stdDeviation="4"/></filter>`;
 const BASE_CSS = `
 .a{animation:drift 14s ease-in-out infinite alternate}.b{animation:drift 19s ease-in-out -6s infinite alternate-reverse}
 @keyframes drift{from{transform:translate(-26px,14px)}to{transform:translate(34px,-20px)}}
@@ -110,9 +110,16 @@ function glass(id, x, y, w, h, rx = 44) {
   const rect = (o, extra) => `<rect x="${x + o}" y="${y + o}" width="${w - 2 * o}" height="${h - 2 * o}" rx="${rx - o}" ${extra}/>`;
   return {
     def,
-    el: `${rect(0, 'fill="#000" fill-opacity=".35" transform="translate(0 12)" filter="url(#soft)"')}<g clip-path="url(#${id})"><g filter="url(#lens)">${lens}</g>${rect(0, 'fill="#081026" fill-opacity=".3"')}${rect(0, 'fill="url(#pane)"')}${rect(3, 'fill="none" stroke="url(#rim)" stroke-width="9" opacity=".55" filter="url(#bloom)"')}<svg x="${x}" y="${y}" width="${w}" height="${h}"><rect class="sweep" width="60%" height="100%" fill="url(#shine)" style="transform-box:fill-box"/></svg></g>${rect(0.9, 'fill="none" stroke="url(#rim)" stroke-width="1.8"')}`,
+    el: `${rect(0, 'fill="#000" fill-opacity=".28" transform="translate(0 12)" filter="url(#soft)"')}<g clip-path="url(#${id})"><g filter="url(#lens)">${lens}</g>${rect(0, 'fill="#081026" fill-opacity=".1"')}${rect(0, 'fill="url(#pane)"')}${rect(3, 'fill="none" stroke="url(#rim)" stroke-width="9" opacity=".55" filter="url(#bloom)"')}<svg x="${x}" y="${y}" width="${w}" height="${h}"><rect class="sweep" width="60%" height="100%" fill="url(#shine)" style="transform-box:fill-box"/></svg></g>${rect(0.9, 'fill="none" stroke="url(#rim)" stroke-width="1.8"')}`,
   };
 }
+
+// Flowing colour bands, like a phone wallpaper, so there is something to see through the glass.
+const RIBBON_DEFS = [["r1", "#1b3cff", "#19c8ff"], ["r2", "#6a3cff", "#ff5fa8"], ["r3", "#ff5a4a", "#ffb35c"]]
+  .map(([id, a, b]) => `<linearGradient id="${id}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`).join("");
+const RIBBON_CSS = `.w1{animation:w 15s ease-in-out infinite alternate}.w2{animation:w 19s ease-in-out -7s infinite alternate-reverse}.w3{animation:w 23s ease-in-out -3s infinite alternate}@keyframes w{from{transform:translate(-18px,14px)}to{transform:translate(18px,-22px)}}`;
+const ribbons = (y, k = 1, o = 0.62) => ["M-60 10C160 -120 330 190 560 60S860 -110 1080 40V128C860 -20 780 40 580 160S180 0 -60 120Z", "M-60 150C140 60 300 270 520 200S820 30 1080 170V236C840 120 760 190 560 280S140 170 -60 228Z", "M-60 270C170 210 330 350 540 300S850 190 1080 290V336C850 250 740 300 560 356S160 290 -60 330Z"]
+  .map((d, i) => `<g class="w${i + 1}"><path transform="translate(0 ${y}) scale(1 ${k})" d="${d}" fill="url(#r${i + 1})" opacity="${o}"/></g>`).join("");
 
 /* ---------- hero ---------- */
 function hero() {
@@ -125,8 +132,8 @@ function hero() {
     floor += `<path d="M0 0H${W}" transform="translate(0 ${ys[0]})"><animateTransform attributeName="transform" type="translate" dur="2.6s" repeatCount="indefinite" values="${ys.map((y) => `0 ${y}`).join(";")}"/></path>`;
   }
   const scene = `<g id="scene"><rect width="${W}" height="${H}" fill="url(#bg)"/>
-<circle class="a" cx="170" cy="90" r="260" fill="url(#gBlue)"/><circle class="b" cx="790" cy="200" r="300" fill="url(#gCyan)"/><circle class="a" cx="560" cy="430" r="230" fill="url(#gCoral)"/>
-<g stroke="${CYAN}" stroke-opacity=".28" fill="none" mask="url(#fade)">${floor}</g>
+<circle class="a" cx="170" cy="90" r="260" fill="url(#gBlue)"/><circle class="b" cx="790" cy="200" r="300" fill="url(#gCyan)"/><circle class="a" cx="560" cy="430" r="230" fill="url(#gCoral)"/>${ribbons(30)}
+<g stroke="#9fe6ff" stroke-opacity=".25" fill="none" mask="url(#fade)">${floor}</g>
 <circle class="o1" cx="100" cy="392" r="42" fill="url(#bCyan)"/><circle class="o2" cx="545" cy="335" r="70" fill="url(#bCoral)"/><circle class="o3" cx="505" cy="72" r="30" fill="url(#bCyan)"/></g>`;
   const card = glass("card", 52, 58, 520, 324, 52);
   // M E R N chips on a tilted orbit; each is drawn behind and in front of the crystal.
@@ -143,8 +150,8 @@ function hero() {
     back.push(chip(ob)); front.push(chip(of));
   });
   const lines = ["React and Node web apps", "AI document and voice tools", "Open-source media editing tools"];
-  const defs = `<linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient><mask id="fade"><rect y="${hz}" width="${W}" height="${H - hz}" fill="url(#fg)"/></mask>${card.def}`;
-  const css = `.o1{animation:o1 13s ease-in-out infinite alternate}.o2{animation:o2 16s ease-in-out infinite alternate}.o3{animation:o1 10s ease-in-out -4s infinite alternate-reverse}
+  const defs = `<linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient><mask id="fade"><rect y="${hz}" width="${W}" height="${H - hz}" fill="url(#fg)"/></mask>${card.def}${RIBBON_DEFS}`;
+  const css = RIBBON_CSS + `.o1{animation:o1 13s ease-in-out infinite alternate}.o2{animation:o2 16s ease-in-out infinite alternate}.o3{animation:o1 10s ease-in-out -4s infinite alternate-reverse}
 @keyframes o1{to{transform:translate(70px,-8px)}}@keyframes o2{to{transform:translate(6px,-95px)}}
 .ln{opacity:0;animation:ln 12s infinite}@keyframes ln{0%{opacity:0;transform:translateY(10px)}4%,30%{opacity:1;transform:none}34%,100%{opacity:0;transform:translateY(-10px)}}
 .dot{animation:dot 2s ease-in-out infinite}@keyframes dot{50%{opacity:.35}}
@@ -153,12 +160,12 @@ function hero() {
 <ellipse cx="${ox}" cy="376" rx="150" ry="24" fill="url(#shade)"/>${back.join("")}
 ${solid("octa", { cx: ox, cy: oy, r: 46, dur: 9, dir: -1, tilt: 0.3, near: CORAL, far: "#ffb199", edge: "#ffe3d8", op: 0.8, frames: 36 })}
 ${solid("ico", { cx: ox, cy: oy, r: 112, dur: 24, frames: 60 })}${front.join("")}
-${card.el}
+${card.el}<g filter="url(#ink)">
 <text x="88" y="150" font-size="66" font-weight="700" letter-spacing="-1.5" fill="${INK}">Abhay Dixit</text>
-<text x="90" y="196" font-size="28" font-weight="600" fill="#a5ecff">Full-stack MERN developer</text>
+<text x="90" y="196" font-size="28" font-weight="600" fill="#e2f9ff">Full-stack MERN developer</text>
 <g font-size="24" fill="${INK}">${lines.map((l, i) => `<text class="ln" x="90" y="246" style="animation-delay:${i * 4}s">${l}</text>`).join("")}</g>
-<text x="90" y="288" font-size="21" fill="${SOFT}">BlueFlute Codecraft, Bhopal, India</text>
-<circle class="dot" cx="98" cy="331" r="7" fill="#46e6a0"/><text x="116" y="338" font-size="21" font-weight="600" fill="${INK}">Open to freelance and remote work</text>`);
+<text x="90" y="288" font-size="21" fill="#e6eeff">BlueFlute Codecraft, Bhopal, India</text>
+<circle class="dot" cx="98" cy="331" r="7" fill="#46e6a0"/><text x="116" y="338" font-size="21" font-weight="600" fill="${INK}">Open to freelance and remote work</text></g>`);
 }
 
 /* ---------- stack: floating glass layers ---------- */
@@ -174,13 +181,13 @@ function stack() {
   const slab = layers.map(([name, items, c], i) => {
     const y = 105 + i * 98;
     const top = `M${cx} ${y - ry}L${cx + rx} ${y}L${cx} ${y + ry}L${cx - rx} ${y}Z`;
-    const g = `<g class="fl" style="animation-delay:${-i * 1.1}s"><path d="M${cx - rx} ${y}L${cx} ${y + ry}V${y + ry + th}L${cx - rx} ${y + th}Z" fill="${c}" fill-opacity=".5"/><path d="M${cx + rx} ${y}L${cx} ${y + ry}V${y + ry + th}L${cx + rx} ${y + th}Z" fill="${c}" fill-opacity=".28"/><path d="${top}" fill="#0c1a3e" fill-opacity=".55"/><path d="${top}" fill="${c}" fill-opacity=".3"/><path d="${top}" fill="url(#pane)" stroke="#fff" stroke-opacity=".6" stroke-width="1.3"/><path d="M${cx} ${y - ry * 0.55}L${cx + rx * 0.55} ${y}L${cx} ${y + ry * 0.55}L${cx - rx * 0.55} ${y}Z" fill="none" stroke="${c}" stroke-opacity=".9" stroke-width="1.5"/></g>`;
-    const t = `<path d="M${cx + rx + 12} ${y}H480" stroke="${c}" stroke-width="2" stroke-dasharray="3 7" stroke-linecap="round" class="dash"/><circle cx="490" cy="${y}" r="5" fill="${c}"/><text x="514" y="${y - 16}" font-size="27" font-weight="700" fill="${INK}">${name}</text><text x="514" y="${y + 14}" font-size="21" fill="${SOFT}">${items[0]}</text><text x="514" y="${y + 41}" font-size="21" fill="${SOFT}">${items[1]}</text>`;
+    const g = `<g class="fl" style="animation-delay:${-i * 1.1}s"><path d="M${cx - rx} ${y}L${cx} ${y + ry}V${y + ry + th}L${cx - rx} ${y + th}Z" fill="${c}" fill-opacity=".5"/><path d="M${cx + rx} ${y}L${cx} ${y + ry}V${y + ry + th}L${cx + rx} ${y + th}Z" fill="${c}" fill-opacity=".28"/><path d="${top}" fill="#0c1a3e" fill-opacity=".5"/><path d="${top}" fill="${c}" fill-opacity=".3"/><path d="${top}" fill="url(#pane)" stroke="#fff" stroke-opacity=".6" stroke-width="1.3"/><path d="M${cx} ${y - ry * 0.55}L${cx + rx * 0.55} ${y}L${cx} ${y + ry * 0.55}L${cx - rx * 0.55} ${y}Z" fill="none" stroke="${c}" stroke-opacity=".9" stroke-width="1.5"/></g>`;
+    const t = `<path d="M${cx + rx + 12} ${y}H480" stroke="${c}" stroke-width="2" stroke-dasharray="3 7" stroke-linecap="round" class="dash"/><circle cx="490" cy="${y}" r="5" fill="${c}"/><text x="514" y="${y - 16}" font-size="27" font-weight="700" fill="${INK}">${name}</text><text x="514" y="${y + 14}" font-size="21" fill="#e6eeff">${items[0]}</text><text x="514" y="${y + 41}" font-size="21" fill="#e6eeff">${items[1]}</text>`;
     return [g, t];
   });
   const p = glass("panel", 462, 28, 508, 444, 52);
-  return svg(W, H, "Tech stack. " + layers.map(([n, i]) => `${n}: ${i.join(", ")}`).join(". "), p.def, `.o1{animation:o1 13s ease-in-out infinite alternate}.o2{animation:o2 16s ease-in-out infinite alternate}@keyframes o1{to{transform:translate(-26px,64px)}}@keyframes o2{to{transform:translate(-22px,-74px)}}.fl{animation:fl 5s ease-in-out infinite alternate}@keyframes fl{from{transform:translateY(5px)}to{transform:translateY(-9px)}}.dash{animation:dash 1.4s linear infinite}@keyframes dash{to{stroke-dashoffset:-20}}`,
-    `<g id="scene"><rect width="${W}" height="${H}" fill="url(#bg)"/><circle class="a" cx="230" cy="240" r="290" fill="url(#gBlue)"/><circle class="b" cx="900" cy="480" r="260" fill="url(#gCoral)" opacity=".6"/><circle class="o1" cx="955" cy="85" r="62" fill="url(#bCyan)"/><circle class="o2" cx="930" cy="425" r="74" fill="url(#bCoral)"/></g>${slab.map((s) => s[0]).reverse().join("")}${p.el}${slab.map((s) => s[1]).join("")}`);
+  return svg(W, H, "Tech stack. " + layers.map(([n, i]) => `${n}: ${i.join(", ")}`).join(". "), p.def + RIBBON_DEFS, RIBBON_CSS + `.o1{animation:o1 13s ease-in-out infinite alternate}.o2{animation:o2 16s ease-in-out infinite alternate}@keyframes o1{to{transform:translate(-26px,64px)}}@keyframes o2{to{transform:translate(-22px,-74px)}}.fl{animation:fl 5s ease-in-out infinite alternate}@keyframes fl{from{transform:translateY(5px)}to{transform:translateY(-9px)}}.dash{animation:dash 1.4s linear infinite}@keyframes dash{to{stroke-dashoffset:-20}}`,
+    `<g id="scene"><rect width="${W}" height="${H}" fill="url(#bg)"/><circle class="a" cx="230" cy="240" r="290" fill="url(#gBlue)"/><circle class="b" cx="900" cy="480" r="260" fill="url(#gCoral)" opacity=".6"/>${ribbons(40, 1.15, 0.5)}<circle class="o1" cx="955" cy="85" r="62" fill="url(#bCyan)"/><circle class="o2" cx="930" cy="425" r="74" fill="url(#bCoral)"/></g>${slab.map((s) => s[0]).reverse().join("")}${p.el}<g filter="url(#ink)">${slab.map((s) => s[1]).join("")}</g>`);
 }
 
 /* ---------- contribution skyline ---------- */
@@ -207,25 +214,38 @@ function skyline({ cal, stars, repos }) {
   const my = (d) => new Date(d.date + "T00:00:00Z").toLocaleString("en", { month: "short", year: "numeric", timeZone: "UTC" });
   const span = `${my(days[0])} to ${my(days.at(-1))}`;
   const p = glass("panel", 420, 28, 550, 108, 54);
-  return svg(W, H, `${span}: ${stats.map(([n, l]) => `${n} ${l}`).join(", ")}`, p.def, `.g{animation:grow .9s cubic-bezier(.2,.8,.3,1) backwards}@keyframes grow{from{transform:scaleY(0)}}.r{animation:glow 5s ease-in-out infinite}@keyframes glow{0%,30%,100%{fill-opacity:.92}12%{fill:#fff;fill-opacity:1}}`,
-    `<g id="scene"><rect width="${W}" height="${H}" fill="url(#bg)"/><circle class="a" cx="560" cy="60" r="230" fill="url(#gCyan)"/><circle class="b" cx="930" cy="120" r="200" fill="url(#gCoral)"/><circle class="a" cx="200" cy="420" r="280" fill="url(#gBlue)"/></g>
+  return svg(W, H, `${span}: ${stats.map(([n, l]) => `${n} ${l}`).join(", ")}`, p.def + RIBBON_DEFS + `<linearGradient id="rg"><stop offset=".3" stop-color="#000"/><stop offset=".5" stop-color="#fff"/></linearGradient><mask id="right"><rect width="1000" height="500" fill="url(#rg)"/></mask>`, RIBBON_CSS + `.g{animation:grow .9s cubic-bezier(.2,.8,.3,1) backwards}@keyframes grow{from{transform:scaleY(0)}}.r{animation:glow 5s ease-in-out infinite}@keyframes glow{0%,30%,100%{fill-opacity:.92}12%{fill:#fff;fill-opacity:1}}`,
+    `<g id="scene"><rect width="${W}" height="${H}" fill="url(#bg)"/><circle class="a" cx="560" cy="60" r="230" fill="url(#gCyan)"/><circle class="b" cx="930" cy="120" r="200" fill="url(#gCoral)"/><circle class="a" cx="200" cy="420" r="280" fill="url(#gBlue)"/><g mask="url(#right)">${ribbons(-20, 0.5, 0.75)}</g></g>
 <text x="40" y="72" font-size="31" font-weight="700" fill="${INK}">My year in code</text><text x="40" y="104" font-size="21" fill="${SOFT}">${span}</text>
-<path d="${tiles}" fill="#8fb8ff" fill-opacity=".13"/>${bars}<g font-size="18" fill="${SOFT}">${months}</g>${p.el}
-${stats.map(([n, l], i) => `<g text-anchor="middle"><text x="${505 + i * 128}" y="82" font-size="36" font-weight="700" fill="${INK}">${n.toLocaleString("en")}</text><text x="${505 + i * 128}" y="111" font-size="18" fill="${SOFT}">${l}</text></g>`).join("")}`);
+<path d="${tiles}" fill="#8fb8ff" fill-opacity=".13"/>${bars}<g font-size="18" fill="${SOFT}">${months}</g>${p.el}<g filter="url(#ink)">
+${stats.map(([n, l], i) => `<g text-anchor="middle"><text x="${505 + i * 128}" y="82" font-size="36" font-weight="700" fill="${INK}">${n.toLocaleString("en")}</text><text x="${505 + i * 128}" y="111" font-size="18" fill="#eef4ff">${l}</text></g>`).join("")}</g>`);
 }
 
 /* ---------- link buttons ---------- */
-const LINKS = [["email", "Email", CORAL], ["linkedin", "LinkedIn", CYAN], ["x", "X", "#fff"], ["devto", "Dev.to", "#46e6a0"], ["instagram", "Instagram", "#ff8fb1"]];
-function button([, label, c], i) {
-  const W = 66 + label.length * 11, H = 48;
-  const defs = `<radialGradient id="orb" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity=".55"/></radialGradient><clipPath id="cap"><rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="23"/></clipPath>`;
-  return svg(W, H, label, defs, `.sweep{animation-delay:${i * 0.5}s}.q{animation:q ${7 + i}s ease-in-out infinite alternate}@keyframes q{from{transform:translateX(-8px)}to{transform:translateX(${W - 40}px)}}`,
-    `<rect width="${W}" height="${H}" fill="#14203f"/><g clip-path="url(#cap)"><circle class="q" cx="20" cy="40" r="22" fill="${c}" opacity=".6" filter="url(#soft2)"/><rect width="${W}" height="${H}" fill="#081026" fill-opacity=".25"/><rect width="${W}" height="${H}" fill="url(#pane)"/><rect x="3" y="3" width="${W - 6}" height="${H - 6}" rx="21" fill="none" stroke="url(#rim)" stroke-width="5" opacity=".6" filter="url(#bloom2)"/><rect class="sweep" width="60%" height="100%" fill="url(#shine)" style="transform-box:fill-box"/></g><rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="23" fill="none" stroke="url(#rim)" stroke-width="1.6"/><circle cx="25" cy="24" r="6" fill="url(#orb)"/><text x="${(W + 20) / 2}" y="30" text-anchor="middle" font-size="18" font-weight="600" fill="${INK}">${label}</text>`, 24);
+const glyph = (d, k = 1, fill = "#fff") => `<path transform="translate(${12 - 12 * k} ${12 - 12 * k}) scale(${k})" d="${d}" fill="${fill}"/>`;
+// Logo paths: Simple Icons (CC0). Gmail is drawn in its own colours. Each tile is 34 x 34.
+const LINKS = [
+  { id: "email", label: "Email", glow: "#ea4335", tile: "#fff", logo: `<g transform="scale(.5)"><path fill="#4caf50" d="M45 16.2l-5 2.75-5 4.75V40h7c1.657 0 3-1.343 3-3z"/><path fill="#1e88e5" d="M3 16.2l3.614 1.71L13 23.7V40H6c-1.657 0-3-1.343-3-3z"/><path fill="#e53935" d="M35 11.2l-11 8.25L13 11.2 12 17l1 6.7 11 8.25 11-8.25 1-6.7z"/><path fill="#c62828" d="M3 12.298V16.2l10 7.5V11.2L9.876 8.859C9.132 8.301 8.228 8 7.298 8 4.924 8 3 9.924 3 12.298z"/><path fill="#fbc02d" d="M45 12.298V16.2l-10 7.5V11.2l3.124-2.341C38.868 8.301 39.772 8 40.702 8 43.076 8 45 9.924 45 12.298z"/></g>` },
+  { id: "linkedin", label: "LinkedIn", glow: "#0a84ff", tile: "#fff", logo: glyph("M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z", 1.45, "#0a66c2") },
+  { id: "x", label: "X", glow: "#8e9bb5", tile: "#000", logo: glyph("M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z", 0.86) },
+  { id: "devto", label: "Dev.to", glow: "#7b5cff", tile: "#0a0a0a", logo: `<path d="M0 7h24v10H0z" fill="#fff"/>` + glyph("M7.42 10.05c-.18-.16-.46-.23-.84-.23H6l.02 2.44.04 2.45.56-.02c.41 0 .63-.07.83-.26.24-.24.26-.36.26-2.2 0-1.91-.02-1.96-.29-2.18zM0 4.94v14.12h24V4.94H0zM8.56 15.3c-.44.58-1.06.77-2.53.77H4.71V8.53h1.4c1.67 0 2.16.18 2.6.9.27.43.29.6.32 2.57.05 2.23-.02 2.73-.47 3.3zm5.09-5.47h-2.47v1.77h1.52v1.28l-.72.04-.75.03v1.77l1.22.03 1.2.04v1.28h-1.6c-1.53 0-1.6-.01-1.87-.3l-.3-.28v-3.16c0-3.02.01-3.18.25-3.48.23-.31.25-.31 1.88-.31h1.64v1.3zm4.68 5.45c-.17.43-.64.79-1 .79-.18 0-.45-.15-.67-.39-.32-.32-.45-.63-.82-2.08l-.9-3.39-.45-1.67h.76c.4 0 .75.02.75.05 0 .06 1.16 4.54 1.26 4.83.04.15.32-.7.73-2.3l.66-2.52.74-.04c.4-.02.73 0 .73.04 0 .14-1.67 6.38-1.8 6.68z", 1.45, "#0a0a0a") },
+  { id: "instagram", label: "Instagram", glow: "#e1306c", tile: "url(#ig)", logo: glyph("M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077", 0.95) },
+];
+// See-through with a light smoke tint, so the white label stays readable on GitHub's light theme too.
+function button({ label, glow, tile, logo }, i) {
+  const W = Math.round(74 + label.length * 10.4), H = 54;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${label}" ${FONT}><title>${label}</title><defs>${DEFS}
+<linearGradient id="ig" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".3" stop-color="#fa7e1e"/><stop offset=".55" stop-color="#d62976"/><stop offset=".8" stop-color="#962fbf"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient>
+<clipPath id="cap"><rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="26"/></clipPath><clipPath id="t"><rect width="34" height="34" rx="10"/></clipPath></defs>
+<style>${BASE_CSS}.sweep{animation-delay:${i * 0.5}s}.q{animation:q ${7 + i}s ease-in-out infinite alternate}@keyframes q{from{transform:translateX(0)}to{transform:translateX(${W - 60}px)}}</style>
+<g clip-path="url(#cap)"><rect width="${W}" height="${H}" fill="#0d1526" opacity=".62"/><rect width="${W}" height="${H}" fill="${glow}" opacity=".16"/><circle class="q" cx="30" cy="48" r="26" fill="${glow}" opacity=".6" filter="url(#soft2)"/><rect width="${W}" height="${H}" fill="url(#pane)"/><rect x="3" y="3" width="${W - 6}" height="${H - 6}" rx="24" fill="none" stroke="url(#rim)" stroke-width="5" opacity=".55" filter="url(#bloom2)"/><rect class="sweep" width="60%" height="100%" fill="url(#shine)" style="transform-box:fill-box"/></g><rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="26" fill="none" stroke="url(#rim)" stroke-width="1.5"/>
+<g transform="translate(10 10)"><g clip-path="url(#t)"><rect width="34" height="34" fill="${tile}"/><g transform="translate(5 5)">${logo}</g></g><rect x=".5" y=".5" width="33" height="33" rx="9.5" fill="none" stroke="#fff" stroke-opacity=".3"/></g>
+<text x="54" y="33.5" font-size="18.5" font-weight="600" fill="${INK}">${label}</text></svg>\n`;
 }
 
-mkdirSync("dist", { recursive: true });
-const out = (name, s) => { writeFileSync(`dist/${name}.svg`, s); console.log(name, (s.length / 1024).toFixed(0) + " KB"); };
+mkdirSync("assets", { recursive: true });
+const out = (name, s) => { writeFileSync(`assets/${name}.svg`, s); console.log(name, (s.length / 1024).toFixed(0) + " KB"); };
 out("hero", hero());
 out("stack", stack());
-LINKS.forEach((l, i) => out(`link-${l[0]}`, button(l, i)));
+LINKS.forEach((l, i) => out(`link-${l.id}`, button(l, i)));
 out("skyline", skyline(await load()));
