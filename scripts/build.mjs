@@ -263,7 +263,7 @@ function button({ label, glow, tile, logo }, i) {
 
 mkdirSync("assets", { recursive: true });
 const out = (name, s) => { writeFileSync(`assets/${name}.svg`, s); console.log(name, (s.length / 1024).toFixed(0) + " KB"); };
-out("hero", hero());
+out("hero-logos", hero());
 out("stack", stack());
 LINKS.forEach((l, i) => out(`link-${l.id}`, button(l, i)));
 out("skyline", skyline(await load()));
