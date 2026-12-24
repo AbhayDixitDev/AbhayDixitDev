@@ -79,8 +79,8 @@ function solid(kind, { cx, cy, r, dur, tilt = 0.4, dir = 1, frames = 48, near = 
 /* ---------- shared look ---------- */
 const DEFS = `
 <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#060a17"/><stop offset=".55" stop-color="#0a1430"/><stop offset="1" stop-color="#0b1026"/></linearGradient>
-<linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".4" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="${CYAN}" stop-opacity=".5"/></linearGradient>
-<linearGradient id="pane" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".17"/><stop offset="1" stop-color="#fff" stop-opacity=".05"/></linearGradient>
+<linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".28" stop-color="#fff" stop-opacity=".22"/><stop offset=".62" stop-color="#fff" stop-opacity=".14"/><stop offset="1" stop-color="#fff" stop-opacity=".85"/><animateTransform attributeName="gradientTransform" type="rotate" dur="12s" repeatCount="indefinite" values="-14 .5 .5;26 .5 .5;-14 .5 .5" calcMode="spline" keySplines=".4 0 .6 1;.4 0 .6 1" keyTimes="0;.5;1"/></linearGradient>
+<linearGradient id="pane" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".3" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#fff" stop-opacity=".08"/></linearGradient>
 <linearGradient id="shine"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
 <radialGradient id="gCyan"><stop offset="0" stop-color="${CYAN}" stop-opacity=".5"/><stop offset="1" stop-color="${CYAN}" stop-opacity="0"/></radialGradient>
 <radialGradient id="gBlue"><stop offset="0" stop-color="${BLUE}" stop-opacity=".6"/><stop offset="1" stop-color="${BLUE}" stop-opacity="0"/></radialGradient>
@@ -88,18 +88,31 @@ const DEFS = `
 <radialGradient id="bCyan" cx=".32" cy=".28" r=".8"><stop offset="0" stop-color="#d8f8ff"/><stop offset=".35" stop-color="${CYAN}"/><stop offset="1" stop-color="#0b3f8f"/></radialGradient>
 <radialGradient id="bCoral" cx=".32" cy=".28" r=".8"><stop offset="0" stop-color="#ffe3d8"/><stop offset=".4" stop-color="${CORAL}"/><stop offset="1" stop-color="#7d1f3a"/></radialGradient>
 <radialGradient id="shade"><stop offset="0" stop-color="#000" stop-opacity=".6"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
-<filter id="frost" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="16"/></filter>`;
+<filter id="lens" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="5"/><feColorMatrix type="saturate" values="1.5"/></filter><filter id="soft" x="-15%" y="-25%" width="130%" height="150%"><feGaussianBlur stdDeviation="16"/></filter><filter id="bloom2" x="-10%" y="-20%" width="120%" height="140%"><feGaussianBlur stdDeviation="2"/></filter><filter id="soft2" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="8"/></filter><filter id="bloom" x="-5%" y="-10%" width="110%" height="120%"><feGaussianBlur stdDeviation="4"/></filter>`;
 const BASE_CSS = `
 .a{animation:drift 14s ease-in-out infinite alternate}.b{animation:drift 19s ease-in-out -6s infinite alternate-reverse}
 @keyframes drift{from{transform:translate(-26px,14px)}to{transform:translate(34px,-20px)}}
 .sweep{animation:sweep 9s ease-in-out infinite}@keyframes sweep{0%,55%{transform:translateX(-60%)}100%{transform:translateX(130%)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}.sweep{opacity:0}}`;
-const svg = (w, h, label, defs, css, body, rx = 26) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${esc(label)}" ${FONT}><title>${esc(label)}</title><defs>${DEFS}<clipPath id="frame"><rect width="${w}" height="${h}" rx="${rx}"/></clipPath>${defs}</defs><style>${BASE_CSS}${css}</style><g clip-path="url(#frame)">${body}</g><rect x=".75" y=".75" width="${w - 1.5}" height="${h - 1.5}" rx="${rx}" fill="none" stroke="#7fb4ff" stroke-opacity=".22" stroke-width="1.5"/></svg>\n`;
-// Frosted glass: the scene again, blurred and clipped to the pane, then tint, rim and sheen.
-const glass = (id, x, y, w, h, rx = 24, scene = "#scene") => ({
-  def: `<clipPath id="${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}"/></clipPath>`,
-  el: `<rect x="${x}" y="${y + 10}" width="${w}" height="${h}" rx="${rx}" fill="#000" opacity=".28" filter="url(#frost)"/><g clip-path="url(#${id})"><g filter="url(#frost)"><use href="${scene}"/></g><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#0a1430" fill-opacity=".5"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#pane)"/><svg x="${x}" y="${y}" width="${w}" height="${h}"><rect class="sweep" width="60%" height="100%" fill="url(#shine)" style="transform-box:fill-box"/></svg></g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="none" stroke="url(#rim)" stroke-width="1.5"/>`,
-});
+const svg = (w, h, label, defs, css, body, rx = 40) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${esc(label)}" ${FONT}><title>${esc(label)}</title><defs>${DEFS}<clipPath id="frame"><rect width="${w}" height="${h}" rx="${rx}"/></clipPath>${defs}</defs><style>${BASE_CSS}${css}</style><g clip-path="url(#frame)">${body}</g><rect x=".75" y=".75" width="${w - 1.5}" height="${h - 1.5}" rx="${rx}" fill="none" stroke="#7fb4ff" stroke-opacity=".2" stroke-width="1.5"/></svg>\n`;
+// Liquid glass, as on iOS 26: the scene shows through clearly and bends at the edge like a lens.
+// Each ring towards the rim shows the scene squeezed a little more, then light is added on top.
+const RINGS = 7;
+function glass(id, x, y, w, h, rx = 44) {
+  const mx = x + w / 2, my = y + h / 2;
+  let def = `<clipPath id="${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}"/></clipPath>`, lens = "";
+  for (let i = 0; i <= RINGS; i++) {
+    const inset = i * 3.5, bend = 46 * (1 - i / RINGS) ** 2 - 5;
+    if (i) def += `<clipPath id="${id}${i}"><rect x="${x + inset}" y="${y + inset}" width="${w - 2 * inset}" height="${h - 2 * inset}" rx="${Math.max(4, rx - inset)}"/></clipPath>`;
+    const sx = (1 - bend / (w / 2)).toFixed(4), sy = (1 - bend / (h / 2)).toFixed(4);
+    lens += `<g${i ? ` clip-path="url(#${id}${i})"` : ""}><use href="#scene" transform="translate(${mx} ${my}) scale(${sx} ${sy}) translate(${-mx} ${-my})"/></g>`;
+  }
+  const rect = (o, extra) => `<rect x="${x + o}" y="${y + o}" width="${w - 2 * o}" height="${h - 2 * o}" rx="${rx - o}" ${extra}/>`;
+  return {
+    def,
+    el: `${rect(0, 'fill="#000" fill-opacity=".35" transform="translate(0 12)" filter="url(#soft)"')}<g clip-path="url(#${id})"><g filter="url(#lens)">${lens}</g>${rect(0, 'fill="#081026" fill-opacity=".3"')}${rect(0, 'fill="url(#pane)"')}${rect(3, 'fill="none" stroke="url(#rim)" stroke-width="9" opacity=".55" filter="url(#bloom)"')}<svg x="${x}" y="${y}" width="${w}" height="${h}"><rect class="sweep" width="60%" height="100%" fill="url(#shine)" style="transform-box:fill-box"/></svg></g>${rect(0.9, 'fill="none" stroke="url(#rim)" stroke-width="1.8"')}`,
+  };
+}
 
 /* ---------- hero ---------- */
 function hero() {
@@ -114,8 +127,8 @@ function hero() {
   const scene = `<g id="scene"><rect width="${W}" height="${H}" fill="url(#bg)"/>
 <circle class="a" cx="170" cy="90" r="260" fill="url(#gBlue)"/><circle class="b" cx="790" cy="200" r="300" fill="url(#gCyan)"/><circle class="a" cx="560" cy="430" r="230" fill="url(#gCoral)"/>
 <g stroke="${CYAN}" stroke-opacity=".28" fill="none" mask="url(#fade)">${floor}</g>
-<circle class="o1" cx="85" cy="105" r="58" fill="url(#bCyan)"/><circle class="o2" cx="540" cy="335" r="72" fill="url(#bCoral)"/><circle class="o3" cx="505" cy="72" r="30" fill="url(#bCyan)"/></g>`;
-  const card = glass("card", 52, 62, 520, 316);
+<circle class="o1" cx="100" cy="392" r="42" fill="url(#bCyan)"/><circle class="o2" cx="545" cy="335" r="70" fill="url(#bCoral)"/><circle class="o3" cx="505" cy="72" r="30" fill="url(#bCyan)"/></g>`;
+  const card = glass("card", 52, 58, 520, 324, 52);
   // M E R N chips on a tilted orbit; each is drawn behind and in front of the crystal.
   const back = [], front = [], N = 40, dur = 14, ox = 782, oy = 212;
   "MERN".split("").forEach((ch, i) => {
@@ -126,13 +139,13 @@ function hero() {
       s.push((0.82 + 0.26 * z).toFixed(3));
       ob.push(z < 0 ? "0.65" : "0"); of.push(z < 0 ? "0" : "1");
     }
-    const chip = (o) => `<g opacity="${o[0]}"><animate attributeName="opacity" calcMode="discrete" dur="${dur}s" repeatCount="indefinite" values="${o.join(";")}"/><g transform="translate(${t[0]})"><animateTransform attributeName="transform" type="translate" dur="${dur}s" repeatCount="indefinite" values="${t.join(";")}"/><g transform="scale(${s[0]})"><animateTransform attributeName="transform" type="scale" dur="${dur}s" repeatCount="indefinite" values="${s.join(";")}"/><rect x="-25" y="-25" width="50" height="50" rx="15" fill="#0d1d44" fill-opacity=".8"/><rect x="-25" y="-25" width="50" height="50" rx="15" fill="url(#pane)" stroke="url(#rim)" stroke-width="1.5"/><text y="9.5" text-anchor="middle" font-size="27" font-weight="700" fill="${INK}">${ch}</text></g></g></g>`;
+    const chip = (o) => `<g opacity="${o[0]}"><animate attributeName="opacity" calcMode="discrete" dur="${dur}s" repeatCount="indefinite" values="${o.join(";")}"/><g transform="translate(${t[0]})"><animateTransform attributeName="transform" type="translate" dur="${dur}s" repeatCount="indefinite" values="${t.join(";")}"/><g transform="scale(${s[0]})"><animateTransform attributeName="transform" type="scale" dur="${dur}s" repeatCount="indefinite" values="${s.join(";")}"/><rect x="-25" y="-25" width="50" height="50" rx="17" fill="#0d1d44" fill-opacity=".8"/><rect x="-25" y="-25" width="50" height="50" rx="17" fill="url(#pane)" stroke="url(#rim)" stroke-width="1.5"/><text y="9.5" text-anchor="middle" font-size="27" font-weight="700" fill="${INK}">${ch}</text></g></g></g>`;
     back.push(chip(ob)); front.push(chip(of));
   });
   const lines = ["React and Node web apps", "AI document and voice tools", "Open-source media editing tools"];
   const defs = `<linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient><mask id="fade"><rect y="${hz}" width="${W}" height="${H - hz}" fill="url(#fg)"/></mask>${card.def}`;
   const css = `.o1{animation:o1 13s ease-in-out infinite alternate}.o2{animation:o2 16s ease-in-out infinite alternate}.o3{animation:o1 10s ease-in-out -4s infinite alternate-reverse}
-@keyframes o1{to{transform:translate(70px,70px)}}@keyframes o2{to{transform:translate(-120px,-50px)}}
+@keyframes o1{to{transform:translate(70px,-8px)}}@keyframes o2{to{transform:translate(6px,-95px)}}
 .ln{opacity:0;animation:ln 12s infinite}@keyframes ln{0%{opacity:0;transform:translateY(10px)}4%,30%{opacity:1;transform:none}34%,100%{opacity:0;transform:translateY(-10px)}}
 .dot{animation:dot 2s ease-in-out infinite}@keyframes dot{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.ln:first-of-type{opacity:1}}`;
@@ -162,11 +175,12 @@ function stack() {
     const y = 105 + i * 98;
     const top = `M${cx} ${y - ry}L${cx + rx} ${y}L${cx} ${y + ry}L${cx - rx} ${y}Z`;
     const g = `<g class="fl" style="animation-delay:${-i * 1.1}s"><path d="M${cx - rx} ${y}L${cx} ${y + ry}V${y + ry + th}L${cx - rx} ${y + th}Z" fill="${c}" fill-opacity=".5"/><path d="M${cx + rx} ${y}L${cx} ${y + ry}V${y + ry + th}L${cx + rx} ${y + th}Z" fill="${c}" fill-opacity=".28"/><path d="${top}" fill="#0c1a3e" fill-opacity=".55"/><path d="${top}" fill="${c}" fill-opacity=".3"/><path d="${top}" fill="url(#pane)" stroke="#fff" stroke-opacity=".6" stroke-width="1.3"/><path d="M${cx} ${y - ry * 0.55}L${cx + rx * 0.55} ${y}L${cx} ${y + ry * 0.55}L${cx - rx * 0.55} ${y}Z" fill="none" stroke="${c}" stroke-opacity=".9" stroke-width="1.5"/></g>`;
-    const t = `<path d="M${cx + rx + 12} ${y}H476" stroke="${c}" stroke-width="2" stroke-dasharray="3 7" stroke-linecap="round" class="dash"/><circle cx="484" cy="${y}" r="5" fill="${c}"/><text x="508" y="${y - 16}" font-size="27" font-weight="700" fill="${INK}">${name}</text><text x="508" y="${y + 14}" font-size="21" fill="${SOFT}">${items[0]}</text><text x="508" y="${y + 41}" font-size="21" fill="${SOFT}">${items[1]}</text>`;
+    const t = `<path d="M${cx + rx + 12} ${y}H480" stroke="${c}" stroke-width="2" stroke-dasharray="3 7" stroke-linecap="round" class="dash"/><circle cx="490" cy="${y}" r="5" fill="${c}"/><text x="514" y="${y - 16}" font-size="27" font-weight="700" fill="${INK}">${name}</text><text x="514" y="${y + 14}" font-size="21" fill="${SOFT}">${items[0]}</text><text x="514" y="${y + 41}" font-size="21" fill="${SOFT}">${items[1]}</text>`;
     return [g, t];
   });
-  return svg(W, H, "Tech stack. " + layers.map(([n, i]) => `${n}: ${i.join(", ")}`).join(". "), "", `.fl{animation:fl 5s ease-in-out infinite alternate}@keyframes fl{from{transform:translateY(5px)}to{transform:translateY(-9px)}}.dash{animation:dash 1.4s linear infinite}@keyframes dash{to{stroke-dashoffset:-20}}`,
-    `<rect width="${W}" height="${H}" fill="url(#bg)"/><circle class="a" cx="230" cy="240" r="290" fill="url(#gBlue)"/><circle class="b" cx="900" cy="480" r="260" fill="url(#gCoral)" opacity=".6"/>${slab.map((s) => s[0]).reverse().join("")}${slab.map((s) => s[1]).join("")}`);
+  const p = glass("panel", 462, 28, 508, 444, 52);
+  return svg(W, H, "Tech stack. " + layers.map(([n, i]) => `${n}: ${i.join(", ")}`).join(". "), p.def, `.o1{animation:o1 13s ease-in-out infinite alternate}.o2{animation:o2 16s ease-in-out infinite alternate}@keyframes o1{to{transform:translate(-26px,64px)}}@keyframes o2{to{transform:translate(-22px,-74px)}}.fl{animation:fl 5s ease-in-out infinite alternate}@keyframes fl{from{transform:translateY(5px)}to{transform:translateY(-9px)}}.dash{animation:dash 1.4s linear infinite}@keyframes dash{to{stroke-dashoffset:-20}}`,
+    `<g id="scene"><rect width="${W}" height="${H}" fill="url(#bg)"/><circle class="a" cx="230" cy="240" r="290" fill="url(#gBlue)"/><circle class="b" cx="900" cy="480" r="260" fill="url(#gCoral)" opacity=".6"/><circle class="o1" cx="955" cy="85" r="62" fill="url(#bCyan)"/><circle class="o2" cx="930" cy="425" r="74" fill="url(#bCoral)"/></g>${slab.map((s) => s[0]).reverse().join("")}${p.el}${slab.map((s) => s[1]).join("")}`);
 }
 
 /* ---------- contribution skyline ---------- */
@@ -192,19 +206,21 @@ function skyline({ cal, stars, repos }) {
   const stats = [[cal.totalContributions, "contributions"], [days.filter((d) => d.contributionCount).length, "active days"], [repos, "public repos"], [stars, "stars"]];
   const my = (d) => new Date(d.date + "T00:00:00Z").toLocaleString("en", { month: "short", year: "numeric", timeZone: "UTC" });
   const span = `${my(days[0])} to ${my(days.at(-1))}`;
-  const p = glass("panel", 420, 30, 550, 104, 20);
+  const p = glass("panel", 420, 28, 550, 108, 54);
   return svg(W, H, `${span}: ${stats.map(([n, l]) => `${n} ${l}`).join(", ")}`, p.def, `.g{animation:grow .9s cubic-bezier(.2,.8,.3,1) backwards}@keyframes grow{from{transform:scaleY(0)}}.r{animation:glow 5s ease-in-out infinite}@keyframes glow{0%,30%,100%{fill-opacity:.92}12%{fill:#fff;fill-opacity:1}}`,
     `<g id="scene"><rect width="${W}" height="${H}" fill="url(#bg)"/><circle class="a" cx="560" cy="60" r="230" fill="url(#gCyan)"/><circle class="b" cx="930" cy="120" r="200" fill="url(#gCoral)"/><circle class="a" cx="200" cy="420" r="280" fill="url(#gBlue)"/></g>
 <text x="40" y="72" font-size="31" font-weight="700" fill="${INK}">My year in code</text><text x="40" y="104" font-size="21" fill="${SOFT}">${span}</text>
 <path d="${tiles}" fill="#8fb8ff" fill-opacity=".13"/>${bars}<g font-size="18" fill="${SOFT}">${months}</g>${p.el}
-${stats.map(([n, l], i) => `<g text-anchor="middle"><text x="${492 + i * 136}" y="82" font-size="36" font-weight="700" fill="${INK}">${n.toLocaleString("en")}</text><text x="${492 + i * 136}" y="111" font-size="18" fill="${SOFT}">${l}</text></g>`).join("")}`);
+${stats.map(([n, l], i) => `<g text-anchor="middle"><text x="${505 + i * 128}" y="82" font-size="36" font-weight="700" fill="${INK}">${n.toLocaleString("en")}</text><text x="${505 + i * 128}" y="111" font-size="18" fill="${SOFT}">${l}</text></g>`).join("")}`);
 }
 
 /* ---------- link buttons ---------- */
 const LINKS = [["email", "Email", CORAL], ["linkedin", "LinkedIn", CYAN], ["x", "X", "#fff"], ["devto", "Dev.to", "#46e6a0"], ["instagram", "Instagram", "#ff8fb1"]];
 function button([, label, c], i) {
-  const W = 64 + label.length * 11, H = 46;
-  return svg(W, H, label, `<radialGradient id="tint"><stop offset="0" stop-color="${c}" stop-opacity=".5"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`, `.sweep{animation-delay:${i * 0.5}s}`, `<rect width="${W}" height="${H}" fill="url(#bg)"/><circle cx="22" cy="10" r="64" fill="url(#tint)"/><rect width="${W}" height="${H}" fill="url(#pane)"/><rect class="sweep" width="60%" height="100%" fill="url(#shine)" style="transform-box:fill-box"/><circle cx="24" cy="23" r="5" fill="${c}"/><text x="${(W + 18) / 2}" y="29" text-anchor="middle" font-size="18" font-weight="600" fill="${INK}">${label}</text>`, 16);
+  const W = 66 + label.length * 11, H = 48;
+  const defs = `<radialGradient id="orb" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity=".55"/></radialGradient><clipPath id="cap"><rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="23"/></clipPath>`;
+  return svg(W, H, label, defs, `.sweep{animation-delay:${i * 0.5}s}.q{animation:q ${7 + i}s ease-in-out infinite alternate}@keyframes q{from{transform:translateX(-8px)}to{transform:translateX(${W - 40}px)}}`,
+    `<rect width="${W}" height="${H}" fill="#14203f"/><g clip-path="url(#cap)"><circle class="q" cx="20" cy="40" r="22" fill="${c}" opacity=".6" filter="url(#soft2)"/><rect width="${W}" height="${H}" fill="#081026" fill-opacity=".25"/><rect width="${W}" height="${H}" fill="url(#pane)"/><rect x="3" y="3" width="${W - 6}" height="${H - 6}" rx="21" fill="none" stroke="url(#rim)" stroke-width="5" opacity=".6" filter="url(#bloom2)"/><rect class="sweep" width="60%" height="100%" fill="url(#shine)" style="transform-box:fill-box"/></g><rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="23" fill="none" stroke="url(#rim)" stroke-width="1.6"/><circle cx="25" cy="24" r="6" fill="url(#orb)"/><text x="${(W + 20) / 2}" y="30" text-anchor="middle" font-size="18" font-weight="600" fill="${INK}">${label}</text>`, 24);
 }
 
 mkdirSync("dist", { recursive: true });
