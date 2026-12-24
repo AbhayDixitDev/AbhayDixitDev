@@ -98,7 +98,7 @@ const svg = (w, h, label, defs, css, body, rx = 40) => `<svg xmlns="http://www.w
 // Liquid glass, as on iOS 26: the scene shows through clearly and bends at the edge like a lens.
 // Each ring towards the rim shows the scene squeezed a little more, then light is added on top.
 const RINGS = 7;
-function glass(id, x, y, w, h, rx = 44) {
+function glass(id, x, y, w, h, rx = 44, behind = "") {
   const mx = x + w / 2, my = y + h / 2;
   let def = `<clipPath id="${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}"/></clipPath>`, lens = "";
   for (let i = 0; i <= RINGS; i++) {
@@ -110,7 +110,7 @@ function glass(id, x, y, w, h, rx = 44) {
   const rect = (o, extra) => `<rect x="${x + o}" y="${y + o}" width="${w - 2 * o}" height="${h - 2 * o}" rx="${rx - o}" ${extra}/>`;
   return {
     def,
-    el: `${rect(0, 'fill="#000" fill-opacity=".28" transform="translate(0 12)" filter="url(#soft)"')}<g clip-path="url(#${id})"><g filter="url(#lens)">${lens}</g>${rect(0, 'fill="#081026" fill-opacity=".1"')}${rect(0, 'fill="url(#pane)"')}${rect(3, 'fill="none" stroke="url(#rim)" stroke-width="9" opacity=".55" filter="url(#bloom)"')}<svg x="${x}" y="${y}" width="${w}" height="${h}"><rect class="sweep" width="60%" height="100%" fill="url(#shine)" style="transform-box:fill-box"/></svg></g>${rect(0.9, 'fill="none" stroke="url(#rim)" stroke-width="1.8"')}`,
+    el: `${rect(0, 'fill="#000" fill-opacity=".28" transform="translate(0 12)" filter="url(#soft)"')}<g clip-path="url(#${id})"><g filter="url(#lens)">${lens}</g>${behind && `<g transform="translate(${mx} ${my}) scale(.96 .93) translate(${-mx} ${-my})">${behind}</g>`}${rect(0, 'fill="#081026" fill-opacity=".1"')}${rect(0, 'fill="url(#pane)"')}${rect(3, 'fill="none" stroke="url(#rim)" stroke-width="9" opacity=".55" filter="url(#bloom)"')}<svg x="${x}" y="${y}" width="${w}" height="${h}"><rect class="sweep" width="60%" height="100%" fill="url(#shine)" style="transform-box:fill-box"/></svg></g>${rect(0.9, 'fill="none" stroke="url(#rim)" stroke-width="1.8"')}`,
   };
 }
 
@@ -122,14 +122,10 @@ const ribbons = (y, k = 1, o = 0.62) => ["M-60 10C160 -120 330 190 560 60S860 -1
   .map((d, i) => `<g class="w${i + 1}"><path transform="translate(0 ${y}) scale(1 ${k})" d="${d}" fill="url(#r${i + 1})" opacity="${o}"/></g>`).join("");
 
 /* ---------- hero ---------- */
-// Skill logos (Devicon, MIT; Simple Icons, CC0). A tile moves to its next logo behind the crystal.
+// Skill logos (Devicon, MIT; Simple Icons, CC0). A tile fades to its next logo at the far side of its orbit.
 const LOGOS = JSON.parse(readFileSync(new URL("./logos.json", import.meta.url), "utf8"));
-// Same speed and five tiles on every ring; the phases are picked so no two tiles ever overlap.
-const ORBITS = [
-  { turn: 0, phase: 0, tiles: [["mongodb", "mysql"], ["express", "graphql"], ["react"], ["nodejs", "nginx"], ["nextdotjs", "webpack", "npm"]] },
-  { turn: 60, phase: 0.0375, tiles: [["github", "vscode"], ["typescript", "html5"], ["docker", "jenkins"], ["tailwindcss", "bootstrap"], ["vercel", "netlify", "amazonwebservices"]] },
-  { turn: -60, phase: 0.1625, tiles: [["git", "linux"], ["javascript", "css3"], ["redux", "jest"], ["figma", "postman"], ["redis", "firebase"]] },
-];
+const OUTER = [["mongodb", "mysql"], ["typescript", "webpack"], ["express", "graphql"], ["github", "vscode"], ["react"], ["tailwindcss", "bootstrap"], ["nodejs", "nginx"], ["git", "linux"], ["nextdotjs", "npm"], ["redux", "jest"], ["vercel", "netlify"], ["docker", "jenkins"]];
+const INNER = [["javascript", "html5"], ["figma", "postman"], ["redis", "css3"], ["firebase"], ["amazonwebservices"]];
 function hero() {
   const W = 1000, H = 440, hz = 300;
   let floor = "";
@@ -142,48 +138,64 @@ function hero() {
   const scene = `<g id="scene"><rect width="${W}" height="${H}" fill="url(#bg)"/>
 <circle class="a" cx="170" cy="90" r="260" fill="url(#gBlue)"/><circle class="b" cx="790" cy="200" r="300" fill="url(#gCyan)"/><circle class="a" cx="560" cy="430" r="230" fill="url(#gCoral)"/>${ribbons(30)}
 <g stroke="#9fe6ff" stroke-opacity=".25" fill="none" mask="url(#fade)">${floor}</g>
-<circle class="o1" cx="100" cy="392" r="42" fill="url(#bCyan)"/><circle class="o2" cx="545" cy="335" r="70" fill="url(#bCoral)"/><circle class="o3" cx="505" cy="72" r="30" fill="url(#bCyan)"/></g>`;
-  const card = glass("card", 52, 58, 520, 324, 52);
-  // Three tilted rings, like an atom. Each tile is drawn behind and in front of the crystal.
-  const back = [], front = [], rings = [], N = 48, ox = 786, oy = 218, R = 178, flat = 0.44, dur = 30;
-  for (const { turn, phase: start, tiles } of ORBITS) {
-    const c = Math.cos((turn * Math.PI) / 180), n = Math.sin((turn * Math.PI) / 180);
-    rings.push(`<ellipse cx="${ox}" cy="${oy}" rx="${R}" ry="${f(R * flat)}" transform="rotate(${turn} ${ox} ${oy})"/>`);
-    tiles.forEach((logos, i) => {
-      const at = [], size = [], behind = [], ahead = [], shown = logos.map(() => []);
-      const phase = i / tiles.length + start;
-      for (let k = 0; k <= logos.length * N; k++) {
-        const turns = k / N + phase, a = turns * 2 * Math.PI, z = Math.sin(a), x = R * Math.cos(a), y = R * flat * z;
-        if (k <= N) {
-          at.push(`${f(ox + x * c - y * n)} ${f(oy + x * n + y * c)}`);
-          size.push((0.86 + 0.24 * z).toFixed(3));
-          behind.push(z < 0 ? "0.6" : "0"); ahead.push(z < 0 ? "0" : "1");
-        }
-        const now = Math.floor(turns + 0.25) % logos.length; // moves on at the far point of the ring
-        shown.forEach((v, n) => v.push(n === now ? "1" : "0"));
+<circle class="o1" cx="250" cy="398" r="40" fill="url(#bCyan)"/><circle class="o2" cx="560" cy="385" r="52" fill="url(#bCoral)"/><circle class="o3" cx="560" cy="34" r="30" fill="url(#bCyan)"/></g>`;
+  const N = 48;
+  // One tile on a path of N + 1 points [x, y, depth]; depth runs from -1 (far) to 1 (near).
+  const tile = (logos, path, shift, dur, layer) => {
+    const at = [], size = [], seen = [], shown = logos.map(() => []);
+    const top = path.reduce((m, q, k) => (q[2] < path[m][2] ? k : m), 0);
+    for (let k = 0; k <= logos.length * N; k++) {
+      const n = k + shift, [x, y, z] = path[n % N];
+      if (k <= N) {
+        at.push(`${f(x)} ${f(y)}`);
+        size.push((0.9 + 0.2 * z).toFixed(3));
+        seen.push(!layer ? (0.86 + 0.14 * z).toFixed(2) : (z < 0) === (layer === "back") ? (z < 0 ? "0.65" : "1") : "0");
       }
-      const anim = (name, v, d) => `<animate attributeName="${name}" calcMode="discrete" dur="${d}s" repeatCount="indefinite" values="${v.join(";")}"/>`;
-      const logo = (id, v) => `<g opacity="${v[0]}">${logos.length > 1 ? anim("opacity", v, logos.length * dur) : ""}<use href="#l-${id}"/></g>`;
-      const tile = (o) => `<g opacity="${o[0]}">${anim("opacity", o, dur)}<g transform="translate(${at[0]})"><animateTransform attributeName="transform" type="translate" dur="${dur}s" repeatCount="indefinite" values="${at.join(";")}"/><g transform="scale(${size[0]})"><animateTransform attributeName="transform" type="scale" dur="${dur}s" repeatCount="indefinite" values="${size.join(";")}"/><use href="#tile"/>${logos.map((id, n) => logo(id, shown[n])).join("")}</g></g></g>`;
-      back.push(tile(behind)); front.push(tile(ahead));
-    });
+      const now = Math.floor((n - top + N) / N) % logos.length;
+      shown.forEach((v, i) => v.push(i === now ? "1" : "0"));
+    }
+    const run = `dur="${dur}s" repeatCount="indefinite"`;
+    const move = (type, v) => `<animateTransform attributeName="transform" type="${type}" ${run} values="${v.join(";")}"/>`;
+    const logo = (id, v) => `<g opacity="${v[0]}">${logos.length > 1 ? `<animate attributeName="opacity" dur="${dur * logos.length}s" repeatCount="indefinite" values="${v.join(";")}"/>` : ""}<use href="#l-${id}"/></g>`;
+    return `<g opacity="${seen[0]}"><animate attributeName="opacity" ${layer ? 'calcMode="discrete" ' : ""}${run} values="${seen.join(";")}"/><g transform="translate(${at[0]})">${move("translate", at)}<g transform="scale(${size[0]})">${move("scale", size)}<use href="#tile"/>${logos.map((id, i) => logo(id, shown[i])).join("")}</g></g></g>`;
+  };
+  // Outer orbit: a rounded track along the card's edge, walked at an even speed, so it never crosses the text.
+  const track = [], pow = (v) => Math.sign(v) * Math.abs(v) ** 0.42, fine = [];
+  let len = 0;
+  for (let k = 0; k <= 2000; k++) {
+    const a = (k / 2000) * 2 * Math.PI, q = [500 + 450 * pow(Math.cos(a)), 220 + 172 * pow(Math.sin(a))];
+    if (k) len += Math.hypot(q[0] - fine[k - 1][0], q[1] - fine[k - 1][1]);
+    fine.push([...q, len]);
   }
-  const logoDefs = `<g id="tile"><rect x="-24" y="-24" width="48" height="48" rx="15" fill="#0a1230" fill-opacity=".62"/><rect x="-24" y="-24" width="48" height="48" rx="15" fill="url(#pane)"/><path d="M-20 -8Q-20 -20 -8 -20H8Q20 -20 20 -8Q0 -13 -20 -8Z" fill="#fff" opacity=".12"/><rect x="-23.2" y="-23.2" width="46.4" height="46.4" rx="14.4" fill="none" stroke="url(#rim)" stroke-width="1.6"/></g>` + [...new Set(ORBITS.flatMap((o) => o.tiles.flat()))].map((id) => `<g id="l-${id}" transform="translate(-14.5 -14.5) scale(.2266)">${LOGOS[id]}</g>`).join("");
+  for (let k = 0; k < N; k++) {
+    const [x, y] = fine.find((q) => q[2] >= (k / N) * len);
+    track.push([x, y, (y - 220) / 172 - 0.001 * (1 - Math.abs(x - 500) / 450)]);
+  }
+  const outer = OUTER.map((l, i) => tile(l, track, (i * N) / OUTER.length, 48)).join("");
+  // Inner orbit: a tilted ring around the crystal.
+  const ox = 752, oy = 220, ring = [], c = Math.cos(-0.38), n = Math.sin(-0.38);
+  for (let k = 0; k < N; k++) {
+    const a = (k / N) * 2 * Math.PI, x = 138 * Math.cos(a), y = 50 * Math.sin(a);
+    ring.push([ox + x * c - y * n, oy + x * n + y * c, Math.sin(a)]);
+  }
+  const inner = (layer) => INNER.map((l, i) => tile(l, ring, Math.round((i * N) / INNER.length), 26, layer)).join("");
+  const crystal = `<ellipse cx="${ox}" cy="${oy}" rx="138" ry="50" transform="rotate(-21.8 ${ox} ${oy})" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="1.2"/>${inner("back")}
+${solid("octa", { cx: ox, cy: oy, r: 34, dur: 9, dir: -1, tilt: 0.3, near: CORAL, far: "#ffb199", edge: "#ffe3d8", op: 0.8, frames: 36 })}
+${solid("ico", { cx: ox, cy: oy, r: 80, dur: 24, frames: 60 })}${inner("front")}`;
+  const card = glass("card", 40, 36, 920, 368, 60, `<use href="#outer"/>${crystal}`);
+  const logoDefs = `<g id="tile"><rect x="-24" y="-24" width="48" height="48" rx="15" fill="#0a1230" fill-opacity=".62"/><rect x="-24" y="-24" width="48" height="48" rx="15" fill="url(#pane)"/><path d="M-20 -8Q-20 -20 -8 -20H8Q20 -20 20 -8Q0 -13 -20 -8Z" fill="#fff" opacity=".12"/><rect x="-23.2" y="-23.2" width="46.4" height="46.4" rx="14.4" fill="none" stroke="url(#rim)" stroke-width="1.6"/></g>` + [...new Set([...OUTER, ...INNER].flat())].map((id) => `<g id="l-${id}" transform="translate(-14.5 -14.5) scale(.2266)">${LOGOS[id]}</g>`).join("");
   const lines = ["React and Node web apps", "AI document and voice tools", "Open-source media editing tools"];
   const defs = `<linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient><mask id="fade"><rect y="${hz}" width="${W}" height="${H - hz}" fill="url(#fg)"/></mask>${card.def}${RIBBON_DEFS}${logoDefs}`;
   const css = RIBBON_CSS + `.o1{animation:o1 13s ease-in-out infinite alternate}.o2{animation:o2 16s ease-in-out infinite alternate}.o3{animation:o1 10s ease-in-out -4s infinite alternate-reverse}
-@keyframes o1{to{transform:translate(70px,-8px)}}@keyframes o2{to{transform:translate(6px,-95px)}}
+@keyframes o1{to{transform:translate(70px,12px)}}@keyframes o2{to{transform:translate(20px,-40px)}}
 .ln{opacity:0;animation:ln 12s infinite}@keyframes ln{0%{opacity:0;transform:translateY(10px)}4%,30%{opacity:1;transform:none}34%,100%{opacity:0;transform:translateY(-10px)}}
 @media (prefers-reduced-motion:reduce){.ln:first-of-type{opacity:1}}`;
-  return svg(W, H, "Abhay Dixit, full-stack MERN developer in Bhopal, India.", defs, css, `${scene}
-<ellipse cx="${ox}" cy="376" rx="150" ry="24" fill="url(#shade)"/><g fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.2">${rings.join("")}</g>${back.join("")}
-${solid("octa", { cx: ox, cy: oy, r: 36, dur: 9, dir: -1, tilt: 0.3, near: CORAL, far: "#ffb199", edge: "#ffe3d8", op: 0.8, frames: 36 })}
-${solid("ico", { cx: ox, cy: oy, r: 84, dur: 24, frames: 60 })}${front.join("")}
+  return svg(W, H, "Abhay Dixit, full-stack MERN developer in Bhopal, India.", defs, css, `${scene}<g id="outer">${outer}</g>
 ${card.el}<g filter="url(#ink)">
-<text x="88" y="174" font-size="66" font-weight="700" letter-spacing="-1.5" fill="${INK}">Abhay Dixit</text>
-<text x="90" y="220" font-size="28" font-weight="600" fill="#e2f9ff">Full-stack MERN developer</text>
-<g font-size="24" fill="${INK}">${lines.map((l, i) => `<text class="ln" x="90" y="270" style="animation-delay:${i * 4}s">${l}</text>`).join("")}</g>
-<text x="90" y="312" font-size="21" fill="#e6eeff">BlueFlute Codecraft, Bhopal, India</text></g>`);
+<text x="128" y="176" font-size="70" font-weight="700" letter-spacing="-1.5" fill="${INK}">Abhay Dixit</text>
+<text x="130" y="223" font-size="28" font-weight="600" fill="#e2f9ff">Full-stack MERN developer</text>
+<g font-size="24" fill="${INK}">${lines.map((l, i) => `<text class="ln" x="130" y="274" style="animation-delay:${i * 4}s">${l}</text>`).join("")}</g>
+<text x="130" y="315" font-size="21" fill="#e6eeff">BlueFlute Codecraft, Bhopal, India</text></g>`);
 }
 
 /* ---------- stack: floating glass layers ---------- */
@@ -263,7 +275,7 @@ function button({ label, glow, tile, logo }, i) {
 
 mkdirSync("assets", { recursive: true });
 const out = (name, s) => { writeFileSync(`assets/${name}.svg`, s); console.log(name, (s.length / 1024).toFixed(0) + " KB"); };
-out("hero-logos", hero());
+out("hero-wide", hero());
 out("stack", stack());
 LINKS.forEach((l, i) => out(`link-${l.id}`, button(l, i)));
 out("skyline", skyline(await load()));
