@@ -154,18 +154,16 @@ function hero() {
   const css = RIBBON_CSS + `.o1{animation:o1 13s ease-in-out infinite alternate}.o2{animation:o2 16s ease-in-out infinite alternate}.o3{animation:o1 10s ease-in-out -4s infinite alternate-reverse}
 @keyframes o1{to{transform:translate(70px,-8px)}}@keyframes o2{to{transform:translate(6px,-95px)}}
 .ln{opacity:0;animation:ln 12s infinite}@keyframes ln{0%{opacity:0;transform:translateY(10px)}4%,30%{opacity:1;transform:none}34%,100%{opacity:0;transform:translateY(-10px)}}
-.dot{animation:dot 2s ease-in-out infinite}@keyframes dot{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.ln:first-of-type{opacity:1}}`;
-  return svg(W, H, "Abhay Dixit, full-stack MERN developer in Bhopal, India. Open to freelance and remote work.", defs, css, `${scene}
+  return svg(W, H, "Abhay Dixit, full-stack MERN developer in Bhopal, India.", defs, css, `${scene}
 <ellipse cx="${ox}" cy="376" rx="150" ry="24" fill="url(#shade)"/>${back.join("")}
 ${solid("octa", { cx: ox, cy: oy, r: 46, dur: 9, dir: -1, tilt: 0.3, near: CORAL, far: "#ffb199", edge: "#ffe3d8", op: 0.8, frames: 36 })}
 ${solid("ico", { cx: ox, cy: oy, r: 112, dur: 24, frames: 60 })}${front.join("")}
 ${card.el}<g filter="url(#ink)">
-<text x="88" y="150" font-size="66" font-weight="700" letter-spacing="-1.5" fill="${INK}">Abhay Dixit</text>
-<text x="90" y="196" font-size="28" font-weight="600" fill="#e2f9ff">Full-stack MERN developer</text>
-<g font-size="24" fill="${INK}">${lines.map((l, i) => `<text class="ln" x="90" y="246" style="animation-delay:${i * 4}s">${l}</text>`).join("")}</g>
-<text x="90" y="288" font-size="21" fill="#e6eeff">BlueFlute Codecraft, Bhopal, India</text>
-<circle class="dot" cx="98" cy="331" r="7" fill="#46e6a0"/><text x="116" y="338" font-size="21" font-weight="600" fill="${INK}">Open to freelance and remote work</text></g>`);
+<text x="88" y="174" font-size="66" font-weight="700" letter-spacing="-1.5" fill="${INK}">Abhay Dixit</text>
+<text x="90" y="220" font-size="28" font-weight="600" fill="#e2f9ff">Full-stack MERN developer</text>
+<g font-size="24" fill="${INK}">${lines.map((l, i) => `<text class="ln" x="90" y="270" style="animation-delay:${i * 4}s">${l}</text>`).join("")}</g>
+<text x="90" y="312" font-size="21" fill="#e6eeff">BlueFlute Codecraft, Bhopal, India</text></g>`);
 }
 
 /* ---------- stack: floating glass layers ---------- */

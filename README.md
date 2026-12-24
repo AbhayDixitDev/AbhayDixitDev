@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/hero.svg" width="100%" alt="Abhay Dixit, full-stack MERN developer in Bhopal, India. Open to freelance and remote work." />
+<img src="assets/hero.svg" width="100%" alt="Abhay Dixit, full-stack MERN developer in Bhopal, India." />
 
 <br/>
 
