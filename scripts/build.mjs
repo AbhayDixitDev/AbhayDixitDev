@@ -2,7 +2,7 @@
 // No dependencies, no third-party image services. Nothing runs on a schedule: to refresh the
 // numbers, run GITHUB_TOKEN=$(gh auth token) node scripts/build.mjs and commit assets/.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const LOGIN = "AbhayDixitDev";
 const TOKEN = process.env.GITHUB_TOKEN;
@@ -122,6 +122,14 @@ const ribbons = (y, k = 1, o = 0.62) => ["M-60 10C160 -120 330 190 560 60S860 -1
   .map((d, i) => `<g class="w${i + 1}"><path transform="translate(0 ${y}) scale(1 ${k})" d="${d}" fill="url(#r${i + 1})" opacity="${o}"/></g>`).join("");
 
 /* ---------- hero ---------- */
+// Skill logos (Devicon, MIT; Simple Icons, CC0). A tile moves to its next logo behind the crystal.
+const LOGOS = JSON.parse(readFileSync(new URL("./logos.json", import.meta.url), "utf8"));
+// Same speed and five tiles on every ring; the phases are picked so no two tiles ever overlap.
+const ORBITS = [
+  { turn: 0, phase: 0, tiles: [["mongodb", "mysql"], ["express", "graphql"], ["react"], ["nodejs", "nginx"], ["nextdotjs", "webpack", "npm"]] },
+  { turn: 60, phase: 0.0375, tiles: [["github", "vscode"], ["typescript", "html5"], ["docker", "jenkins"], ["tailwindcss", "bootstrap"], ["vercel", "netlify", "amazonwebservices"]] },
+  { turn: -60, phase: 0.1625, tiles: [["git", "linux"], ["javascript", "css3"], ["redux", "jest"], ["figma", "postman"], ["redis", "firebase"]] },
+];
 function hero() {
   const W = 1000, H = 440, hz = 300;
   let floor = "";
@@ -136,29 +144,41 @@ function hero() {
 <g stroke="#9fe6ff" stroke-opacity=".25" fill="none" mask="url(#fade)">${floor}</g>
 <circle class="o1" cx="100" cy="392" r="42" fill="url(#bCyan)"/><circle class="o2" cx="545" cy="335" r="70" fill="url(#bCoral)"/><circle class="o3" cx="505" cy="72" r="30" fill="url(#bCyan)"/></g>`;
   const card = glass("card", 52, 58, 520, 324, 52);
-  // M E R N chips on a tilted orbit; each is drawn behind and in front of the crystal.
-  const back = [], front = [], N = 40, dur = 14, ox = 782, oy = 212;
-  "MERN".split("").forEach((ch, i) => {
-    const t = [], s = [], ob = [], of = [];
-    for (let k = 0; k <= N; k++) {
-      const a = (k / N + i / 4) * 2 * Math.PI, z = Math.sin(a), x = Math.cos(a);
-      t.push(`${f(ox + 172 * x)} ${f(oy + 56 * z - 34 * x)}`);
-      s.push((0.82 + 0.26 * z).toFixed(3));
-      ob.push(z < 0 ? "0.65" : "0"); of.push(z < 0 ? "0" : "1");
-    }
-    const chip = (o) => `<g opacity="${o[0]}"><animate attributeName="opacity" calcMode="discrete" dur="${dur}s" repeatCount="indefinite" values="${o.join(";")}"/><g transform="translate(${t[0]})"><animateTransform attributeName="transform" type="translate" dur="${dur}s" repeatCount="indefinite" values="${t.join(";")}"/><g transform="scale(${s[0]})"><animateTransform attributeName="transform" type="scale" dur="${dur}s" repeatCount="indefinite" values="${s.join(";")}"/><rect x="-25" y="-25" width="50" height="50" rx="17" fill="#0d1d44" fill-opacity=".8"/><rect x="-25" y="-25" width="50" height="50" rx="17" fill="url(#pane)" stroke="url(#rim)" stroke-width="1.5"/><text y="9.5" text-anchor="middle" font-size="27" font-weight="700" fill="${INK}">${ch}</text></g></g></g>`;
-    back.push(chip(ob)); front.push(chip(of));
-  });
+  // Three tilted rings, like an atom. Each tile is drawn behind and in front of the crystal.
+  const back = [], front = [], rings = [], N = 48, ox = 786, oy = 218, R = 178, flat = 0.44, dur = 30;
+  for (const { turn, phase: start, tiles } of ORBITS) {
+    const c = Math.cos((turn * Math.PI) / 180), n = Math.sin((turn * Math.PI) / 180);
+    rings.push(`<ellipse cx="${ox}" cy="${oy}" rx="${R}" ry="${f(R * flat)}" transform="rotate(${turn} ${ox} ${oy})"/>`);
+    tiles.forEach((logos, i) => {
+      const at = [], size = [], behind = [], ahead = [], shown = logos.map(() => []);
+      const phase = i / tiles.length + start;
+      for (let k = 0; k <= logos.length * N; k++) {
+        const turns = k / N + phase, a = turns * 2 * Math.PI, z = Math.sin(a), x = R * Math.cos(a), y = R * flat * z;
+        if (k <= N) {
+          at.push(`${f(ox + x * c - y * n)} ${f(oy + x * n + y * c)}`);
+          size.push((0.86 + 0.24 * z).toFixed(3));
+          behind.push(z < 0 ? "0.6" : "0"); ahead.push(z < 0 ? "0" : "1");
+        }
+        const now = Math.floor(turns + 0.25) % logos.length; // moves on at the far point of the ring
+        shown.forEach((v, n) => v.push(n === now ? "1" : "0"));
+      }
+      const anim = (name, v, d) => `<animate attributeName="${name}" calcMode="discrete" dur="${d}s" repeatCount="indefinite" values="${v.join(";")}"/>`;
+      const logo = (id, v) => `<g opacity="${v[0]}">${logos.length > 1 ? anim("opacity", v, logos.length * dur) : ""}<use href="#l-${id}"/></g>`;
+      const tile = (o) => `<g opacity="${o[0]}">${anim("opacity", o, dur)}<g transform="translate(${at[0]})"><animateTransform attributeName="transform" type="translate" dur="${dur}s" repeatCount="indefinite" values="${at.join(";")}"/><g transform="scale(${size[0]})"><animateTransform attributeName="transform" type="scale" dur="${dur}s" repeatCount="indefinite" values="${size.join(";")}"/><use href="#tile"/>${logos.map((id, n) => logo(id, shown[n])).join("")}</g></g></g>`;
+      back.push(tile(behind)); front.push(tile(ahead));
+    });
+  }
+  const logoDefs = `<g id="tile"><rect x="-24" y="-24" width="48" height="48" rx="15" fill="#0a1230" fill-opacity=".62"/><rect x="-24" y="-24" width="48" height="48" rx="15" fill="url(#pane)"/><path d="M-20 -8Q-20 -20 -8 -20H8Q20 -20 20 -8Q0 -13 -20 -8Z" fill="#fff" opacity=".12"/><rect x="-23.2" y="-23.2" width="46.4" height="46.4" rx="14.4" fill="none" stroke="url(#rim)" stroke-width="1.6"/></g>` + [...new Set(ORBITS.flatMap((o) => o.tiles.flat()))].map((id) => `<g id="l-${id}" transform="translate(-14.5 -14.5) scale(.2266)">${LOGOS[id]}</g>`).join("");
   const lines = ["React and Node web apps", "AI document and voice tools", "Open-source media editing tools"];
-  const defs = `<linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient><mask id="fade"><rect y="${hz}" width="${W}" height="${H - hz}" fill="url(#fg)"/></mask>${card.def}${RIBBON_DEFS}`;
+  const defs = `<linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient><mask id="fade"><rect y="${hz}" width="${W}" height="${H - hz}" fill="url(#fg)"/></mask>${card.def}${RIBBON_DEFS}${logoDefs}`;
   const css = RIBBON_CSS + `.o1{animation:o1 13s ease-in-out infinite alternate}.o2{animation:o2 16s ease-in-out infinite alternate}.o3{animation:o1 10s ease-in-out -4s infinite alternate-reverse}
 @keyframes o1{to{transform:translate(70px,-8px)}}@keyframes o2{to{transform:translate(6px,-95px)}}
 .ln{opacity:0;animation:ln 12s infinite}@keyframes ln{0%{opacity:0;transform:translateY(10px)}4%,30%{opacity:1;transform:none}34%,100%{opacity:0;transform:translateY(-10px)}}
 @media (prefers-reduced-motion:reduce){.ln:first-of-type{opacity:1}}`;
   return svg(W, H, "Abhay Dixit, full-stack MERN developer in Bhopal, India.", defs, css, `${scene}
-<ellipse cx="${ox}" cy="376" rx="150" ry="24" fill="url(#shade)"/>${back.join("")}
-${solid("octa", { cx: ox, cy: oy, r: 46, dur: 9, dir: -1, tilt: 0.3, near: CORAL, far: "#ffb199", edge: "#ffe3d8", op: 0.8, frames: 36 })}
-${solid("ico", { cx: ox, cy: oy, r: 112, dur: 24, frames: 60 })}${front.join("")}
+<ellipse cx="${ox}" cy="376" rx="150" ry="24" fill="url(#shade)"/><g fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.2">${rings.join("")}</g>${back.join("")}
+${solid("octa", { cx: ox, cy: oy, r: 36, dur: 9, dir: -1, tilt: 0.3, near: CORAL, far: "#ffb199", edge: "#ffe3d8", op: 0.8, frames: 36 })}
+${solid("ico", { cx: ox, cy: oy, r: 84, dur: 24, frames: 60 })}${front.join("")}
 ${card.el}<g filter="url(#ink)">
 <text x="88" y="174" font-size="66" font-weight="700" letter-spacing="-1.5" fill="${INK}">Abhay Dixit</text>
 <text x="90" y="220" font-size="28" font-weight="600" fill="#e2f9ff">Full-stack MERN developer</text>
