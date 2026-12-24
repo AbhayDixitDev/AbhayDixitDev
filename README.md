@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/hero-name.svg" width="100%" alt="Abhay Dixit, software developer in Bhopal, India." />
+<img src="assets/hero-glass.svg" width="100%" alt="Abhay Dixit, software developer in Bhopal, India." />
 
 <br/>
 
